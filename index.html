@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0F6E56">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Routine">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Daily Routine Tracker</title>
+<style>
+:root {
+  --green:#1D9E75; --green-light:#E1F5EE; --green-mid:#9FE1CB;
+  --green-dark:#0F6E56; --amber:#BA7517; --amber-light:#FAEEDA;
+  --blue:#185FA5; --blue-light:#E6F1FB; --bg:#F4F7F5;
+  --card:#FFFFFF; --border:#E2E8E4; --text:#1A2E22;
+  --muted:#6B8077; --hint:#A0B0AB; --r:12px; --rs:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overscroll-behavior:none;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:90px;}
+
+/* TOP BAR */
+.topbar{background:linear-gradient(135deg,#0F6E56 0%,#1D9E75 100%);color:#fff;padding:env(safe-area-inset-top,12px) 1.25rem 1.25rem;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(15,110,86,.25);}
+.topbar-row{display:flex;align-items:center;justify-content:space-between;margin-top:4px;}
+.app-title{font-size:18px;font-weight:700;letter-spacing:-.3px;}
+.app-sub{font-size:11px;opacity:.7;margin-top:1px;}
+.date-chip{background:rgba(255,255,255,.18);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:500;}
+.prog-outer{margin-top:12px;background:rgba(255,255,255,.2);border-radius:99px;height:8px;overflow:hidden;}
+.prog-fill{height:100%;background:#75DFBA;border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.prog-row{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;opacity:.8;}
+
+/* UPDATE BANNER */
+.update-banner{background:#1a73e8;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;}
+.update-banner button{background:rgba(255,255,255,.25);border:none;color:#fff;padding:4px 12px;border-radius:99px;font-size:12px;cursor:pointer;font-weight:600;}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:14px 14px 0;}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--rs);padding:10px 8px;text-align:center;}
+.stat-val{font-size:24px;font-weight:700;color:var(--green-dark);line-height:1;}
+.stat-lbl{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* VEG BADGE */
+.veg-badge{margin:12px 14px 0;background:var(--green-light);border:1px solid var(--green-mid);border-radius:var(--rs);padding:8px 13px;font-size:12px;font-weight:500;color:var(--green-dark);}
+
+/* AUTO RESET NOTE */
+.auto-note{margin:8px 14px 0;background:#fff8e1;border:1px solid #ffe082;border-radius:var(--rs);padding:8px 13px;font-size:12px;color:#7a5800;}
+
+/* SECTIONS */
+.sections{padding:12px 14px;display:flex;flex-direction:column;gap:10px;}
+.section{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.sec-hdr{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;user-select:none;border-bottom:1px solid var(--border);}
+.sec-hdr:active{background:#f0fbf7;}
+.sec-ico{font-size:20px;flex-shrink:0;}
+.sec-info{flex:1;}
+.sec-title{font-size:14px;font-weight:600;color:var(--text);}
+.sec-time{font-size:11px;color:var(--muted);margin-top:1px;}
+.sec-cnt{font-size:11px;font-weight:600;color:var(--green-dark);background:var(--green-light);padding:3px 9px;border-radius:99px;flex-shrink:0;}
+.sec-arr{font-size:12px;color:var(--hint);transition:transform .2s;flex-shrink:0;}
+.sec-body{border-top:0 solid var(--border);}
+.sec-body.hidden{display:none;}
+
+/* TASKS */
+.task{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;cursor:pointer;border-bottom:1px solid #f0f4f2;transition:background .12s;}
+.task:last-child{border-bottom:none;}
+.task:active{background:#f8fefa;}
+.task.done .tname{color:var(--hint);text-decoration:line-through;}
+.task.done .tsub{color:var(--hint);}
+.cb{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .2s;font-size:14px;}
+.task.done .cb{background:var(--green);border-color:var(--green);}
+.tbody{flex:1;}
+.tname{font-size:14px;font-weight:500;color:var(--text);line-height:1.3;}
+.tsub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4;}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;margin-left:6px;vertical-align:middle;letter-spacing:.3px;}
+.bc{background:var(--green-light);color:var(--green-dark);}
+.bca{background:var(--blue-light);color:var(--blue);}
+.bd{background:var(--amber-light);color:var(--amber);}
+
+/* EVENING TIP */
+.tip{margin:10px 14px;background:linear-gradient(135deg,#E1F5EE,#D4F0E5);border:1px solid var(--green-mid);border-radius:var(--rs);padding:10px 13px;}
+.tip-t{font-size:12px;font-weight:700;color:var(--green-dark);margin-bottom:4px;}
+.tip-b{font-size:12px;color:#085041;line-height:1.6;}
+
+/* PROTEIN GUIDE */
+.protein-sec{margin:0 14px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.protein-hdr{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--border);}
+.protein-hdr:active{background:#f0fbf7;}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 4px;}
+.pcard{background:var(--green-light);border-radius:var(--rs);padding:8px 10px;}
+.pfood{font-size:13px;font-weight:600;color:var(--green-dark);}
+.pamt{font-size:11px;color:var(--muted);margin-top:2px;}
+.pnote{margin:0 14px 14px;background:var(--amber-light);border-radius:var(--rs);padding:9px 12px;font-size:12px;color:#7a5000;line-height:1.5;}
+
+/* ALL DONE */
+.done-banner{margin:0 14px;background:var(--green);color:#fff;border-radius:var(--r);padding:16px;text-align:center;font-size:15px;font-weight:600;display:none;animation:pop .4s cubic-bezier(.4,0,.2,1);}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* BOTTOM BUTTONS */
+.btn-bar{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);background:rgba(244,247,245,.95);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:flex;gap:8px;z-index:99;}
+.btn{flex:1;padding:12px;border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--card);color:var(--muted);transition:all .15s;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--green-dark);color:#fff;border-color:var(--green-dark);}
+</style>
+</head>
+<body>
+
+<!-- UPDATE BANNER (hidden by default) -->
+<div class="update-banner" id="updateBanner" style="display:none" onclick="applyUpdate()">
+  🔄 New version available — <button>Update Now</button>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-row">
+    <div><div class="app-title">🥗 Daily Routine</div><div class="app-sub">Vegetarian · Abs & Health Tracker</div></div>
+    <div class="date-chip" id="dateChip"></div>
+  </div>
+  <div class="prog-outer"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+  <div class="prog-row"><span id="progText">0 tasks done</span><span id="progPct">0%</span></div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat"><div class="stat-val" id="streakV">0</div><div class="stat-lbl">🔥 Streak</div></div>
+  <div class="stat"><div class="stat-val" id="doneV">0</div><div class="stat-lbl">✅ Done</div></div>
+  <div class="stat"><div class="stat-val" id="totalV">0</div><div class="stat-lbl">📋 Total</div></div>
+</div>
+
+<div class="veg-badge">🌿 Vegetarian mode — all diet tips use plant-based protein sources</div>
+<div class="auto-note" id="autoNote">⏰ Auto-resets every day at midnight — your streak saves automatically</div>
+
+<!-- ALL DONE BANNER -->
+<div class="done-banner" id="doneBanner">🎉 Day Complete! Amazing work — streak updated!</div>
+
+<!-- TASK SECTIONS -->
+<div class="sections" id="sectionsWrap"></div>
+
+<!-- PROTEIN GUIDE -->
+<div class="protein-sec">
+  <div class="protein-hdr" onclick="togglePro()">
+    <span style="font-size:20px">🥜</span>
+    <div style="flex:1"><div style="font-size:14px;font-weight:600">Vegetarian Protein Guide</div><div style="font-size:11px;color:var(--muted);margin-top:1px">Target: 80–100g protein daily</div></div>
+    <span style="font-size:13px;color:var(--hint);transition:transform .2s" id="proArr">▼</span>
+  </div>
+  <div id="proBody" style="display:none">
+    <div class="pgrid">
+      <div class="pcard"><div class="pfood">Paneer (100g)</div><div class="pamt">18g protein</div></div>
+      <div class="pcard"><div class="pfood">Dal (1 cup)</div><div class="pamt">15–18g protein</div></div>
+      <div class="pcard"><div class="pfood">Curd (200g)</div><div class="pamt">7g protein</div></div>
+      <div class="pcard"><div class="pfood">Tofu (100g)</div><div class="pamt">8–10g protein</div></div>
+      <div class="pcard"><div class="pfood">Sprouts (1 cup)</div><div class="pamt">14g protein</div></div>
+      <div class="pcard"><div class="pfood">Besan (50g)</div><div class="pamt">11g protein</div></div>
+      <div class="pcard"><div class="pfood">Rajma (1 cup)</div><div class="pamt">15g protein</div></div>
+      <div class="pcard"><div class="pfood">Nuts (30g)</div><div class="pamt">6–8g protein</div></div>
+    </div>
+    <div class="pnote">💡 Dal + roti at any meal = complete protein (all amino acids). Add paneer or curd to easily hit 80g+ daily.</div>
+  </div>
+</div>
+
+<div style="height:14px"></div>
+
+<!-- BOTTOM BUTTONS -->
+<div class="btn-bar">
+  <button class="btn" id="resetBtn" onclick="resetDay()">🔄 Reset Day</button>
+  <button class="btn btn-primary" onclick="markAll()">✓ Mark All Done</button>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const SECTIONS = {
+  morning:{emoji:'🌅',title:'Morning Workout',time:'7:00 AM — Empty stomach',tasks:[
+    {id:'m1',name:'Wake up at 7:00 AM',sub:'No snooze — consistency builds results',badge:null},
+    {id:'m2',name:'Plank — 3 × 45 sec',sub:'Core activation before anything else',badge:'c'},
+    {id:'m3',name:'Crunches — 3 × 20',sub:'Slow & controlled, feel every rep',badge:'c'},
+    {id:'m4',name:'Leg Raises — 3 × 15',sub:'Lower abs — your biggest problem area',badge:'c'},
+    {id:'m5',name:'Mountain Climbers — 3 × 30 sec',sub:'Cardio + core fat burner combo',badge:'ca'},
+    {id:'m6',name:'Pushups — 3 × 20',sub:'Chest, shoulders, triceps',badge:null},
+    {id:'m7',name:'Incline hold — 2 × 1 min',sub:'Already in your routine ✓',badge:null},
+    {id:'m8',name:'Drink 500ml water',sub:'First thing — before workout, hydrate',badge:null},
+    {id:'m9',name:'Veg protein breakfast',sub:'Besan chilla / paneer bhurji / moong cheela + curd',badge:'d'},
+  ]},
+  office:{emoji:'🏢',title:'Office — Stay on Track',time:'Morning to Evening',tasks:[
+    {id:'o1',name:'Drink 1L water before lunch',sub:'Reduces bloating, keeps metabolism active',badge:null},
+    {id:'o2',name:'High-protein veg lunch at 2 PM',sub:'Dal + paneer/rajma + sabzi — less rice',badge:'d'},
+    {id:'o3',name:'10 min walk after lunch',sub:'Staircase or office premises',badge:'ca'},
+    {id:'o4',name:'Snack: sprouts or mixed nuts',sub:'At 5pm if hungry — not biscuits or namkeen',badge:'d'},
+    {id:'o5',name:'No heavy carbs after 4 PM',sub:'Avoid extra roti, rice, fried snacks',badge:'d'},
+  ]},
+  evening:{emoji:'🌆',title:'Evening Power Window',time:'7:30 PM — Core Focus',tasks:[
+    {id:'e1',name:'Bicycle Crunches — 3 × 20',sub:'Best for obliques + overall abs',badge:'c'},
+    {id:'e2',name:'Russian Twists — 3 × 20',sub:'Rotate fully, feet off floor for challenge',badge:'c'},
+    {id:'e3',name:'Reverse Crunches — 3 × 15',sub:'Directly targets lower belly fat',badge:'c'},
+    {id:'e4',name:'Side Plank — 2 × 30 sec each side',sub:'Builds the V-shape on your sides',badge:'c'},
+    {id:'e5',name:'Burpees — 3 × 10',sub:'Full body fat burn — hardest but most effective',badge:'ca'},
+  ]},
+  night:{emoji:'🌙',title:'Night Wind Down',time:'8:00 PM onwards',tasks:[
+    {id:'n1',name:'Light veg dinner by 8:30 PM',sub:'Dal + sabzi + 1 roti max. Curd is fine. NO rice',badge:'d'},
+    {id:'n2',name:'30 min walk after dinner',sub:'Already doing this — excellent habit ✓',badge:'ca'},
+    {id:'n3',name:'Drink 500ml water',sub:'Before sleeping — aids overnight digestion',badge:null},
+    {id:'n4',name:'Sleep by 11 PM',sub:'Muscle repair and fat loss happen during sleep',badge:null},
+  ]}
+};
+const BL = {c:'bc',ca:'bca',d:'bd'};
+const BN = {c:'CORE',ca:'CARDIO',d:'DIET'};
+
+// ── STATE ─────────────────────────────────────────────────────────
+function gs(){try{return JSON.parse(localStorage.getItem('routine_tasks')||'{}')}catch{return {}}}
+function ss(s){try{localStorage.setItem('routine_tasks',JSON.stringify(s))}catch{}}
+function gd(){try{return JSON.parse(localStorage.getItem('routine_meta')||'{"streak":0,"last":"","bestStreak":0}')}catch{return{streak:0,last:'',bestStreak:0}}}
+function sd(d){try{localStorage.setItem('routine_meta',JSON.stringify(d))}catch{}}
+
+let state = gs();
+
+// ── AUTO MIDNIGHT RESET ───────────────────────────────────────────
+function todayStr(){const n=new Date();return n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate();}
+function checkAutoReset(){
+  const meta = gd();
+  const today = todayStr();
+  if(meta.last && meta.last !== today){
+    // It's a new day — check if yesterday was completed for streak
+    const allIds = Object.values(SECTIONS).flatMap(s=>s.tasks.map(t=>t.id));
+    const prevDone = allIds.filter(id=>state[id]).length;
+    if(prevDone === allIds.length){
+      // completed yesterday → streak++
+      meta.streak = (meta.streak||0) + 1;
+      meta.bestStreak = Math.max(meta.bestStreak||0, meta.streak);
+    } else {
+      meta.streak = 0;
+    }
+    sd(meta);
+    state = {};
+    ss(state);
+  }
+}
+
+// Schedule next midnight check
+function scheduleMidnightCheck(){
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1, 0, 0, 5);
+  const ms = midnight - now;
+  setTimeout(()=>{checkAutoReset();buildUI();scheduleMidnightCheck();}, ms);
+}
+
+// ── BUILD UI ──────────────────────────────────────────────────────
+function allIds(){return Object.values(SECTIONS).flatMap(s=>s.tasks.map(t=>t.id));}
+
+function buildUI(){
+  const wrap = document.getElementById('sectionsWrap');
+  wrap.innerHTML = '';
+  Object.entries(SECTIONS).forEach(([key,sec])=>{
+    const doneCount = sec.tasks.filter(t=>state[t.id]).length;
+    const total = sec.tasks.length;
+    const el = document.createElement('div');
+    el.className = 'section';
+    el.id = 'sec-'+key;
+
+    // Build tasks HTML
+    let tasksHtml = '';
+    if(key==='evening'){
+      tasksHtml += `<div class="tip"><div class="tip-t">⚡ Why this window destroys belly fat</div><div class="tip-b">Body temp peaks 4–6 PM → muscles stronger & more flexible. Cortisol is low → higher fat burning. Core work here burns fat while you sleep. Best mental reset after office too.</div></div>`;
+    }
+    sec.tasks.forEach(t=>{
+      const done = !!state[t.id];
+      const badgeHtml = t.badge ? `<span class="badge ${BL[t.badge]}">${BN[t.badge]}</span>` : '';
+      tasksHtml += `<div class="task${done?' done':''}" id="task-${t.id}" onclick="toggleTask('${t.id}')">
+        <div class="cb">${done?'✓':''}</div>
+        <div class="tbody"><div class="tname">${t.name}${badgeHtml}</div><div class="tsub">${t.sub}</div></div>
+      </div>`;
+    });
+
+    el.innerHTML = `
+      <div class="sec-hdr" onclick="toggleSec('${key}')">
+        <span class="sec-ico">${sec.emoji}</span>
+        <div class="sec-info"><div class="sec-title">${sec.title}</div><div class="sec-time">${sec.time}</div></div>
+        <span class="sec-cnt" id="cnt-${key}">${doneCount}/${total}</span>
+        <span class="sec-arr" id="arr-${key}">▼</span>
+      </div>
+      <div class="sec-body" id="body-${key}">${tasksHtml}</div>`;
+    wrap.appendChild(el);
+  });
+  updateProgress();
+}
+
+function toggleSec(key){
+  const body = document.getElementById('body-'+key);
+  const arr = document.getElementById('arr-'+key);
+  const hidden = body.classList.toggle('hidden');
+  arr.style.transform = hidden ? 'rotate(-90deg)' : '';
+}
+
+function toggleTask(id){
+  state[id] = !state[id];
+  ss(state);
+  const el = document.getElementById('task-'+id);
+  el.className = 'task'+(state[id]?' done':'');
+  el.querySelector('.cb').textContent = state[id] ? '✓' : '';
+  // Update section count
+  const secKey = id.charAt(0)==='m'?'morning':id.charAt(0)==='o'?'office':id.charAt(0)==='e'?'evening':'night';
+  const sec = SECTIONS[secKey];
+  const d = sec.tasks.filter(t=>state[t.id]).length;
+  document.getElementById('cnt-'+secKey).textContent = d+'/'+sec.tasks.length;
+  updateProgress();
+}
+
+function updateProgress(){
+  const all = allIds();
+  const done = all.filter(id=>state[id]).length;
+  const pct = all.length ? Math.round(done/all.length*100) : 0;
+  document.getElementById('progFill').style.width = pct+'%';
+  document.getElementById('progText').textContent = done+' of '+all.length+' tasks done';
+  document.getElementById('progPct').textContent = pct+'%';
+  document.getElementById('doneV').textContent = done;
+  document.getElementById('totalV').textContent = all.length;
+  const meta = gd();
+  document.getElementById('streakV').textContent = meta.streak||0;
+
+  const banner = document.getElementById('doneBanner');
+  if(done === all.length && done > 0){
+    banner.style.display = 'block';
+    // Mark today as completed
+    const m = gd();
+    const today = todayStr();
+    if(m.last !== today){
+      m.last = today;
+      sd(m);
+      document.getElementById('streakV').textContent = m.streak||0;
+    }
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+// ── RESET — FIXED ─────────────────────────────────────────────────
+function resetDay(){
+  if(!confirm('Reset all tasks for today?\n\nYour streak will not be affected.')) return;
+  state = {};
+  ss(state);
+  buildUI(); // full rebuild — fixes the previous reset bug
+}
+
+function markAll(){
+  allIds().forEach(id=>state[id]=true);
+  ss(state);
+  buildUI();
+}
+
+function togglePro(){
+  const b = document.getElementById('proBody');
+  const a = document.getElementById('proArr');
+  const open = b.style.display==='none';
+  b.style.display = open ? '' : 'none';
+  a.style.transform = open ? 'rotate(180deg)' : '';
+}
+
+// ── SERVICE WORKER + AUTO UPDATE ──────────────────────────────────
+let newWorker;
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').then(reg=>{
+    reg.addEventListener('updatefound',()=>{
+      newWorker = reg.installing;
+      newWorker.addEventListener('statechange',()=>{
+        if(newWorker.state==='installed' && navigator.serviceWorker.controller){
+          document.getElementById('updateBanner').style.display='flex';
+        }
+      });
+    });
+    // Check for update every 60 seconds
+    setInterval(()=>reg.update(), 60000);
+  });
+  navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());
+}
+function applyUpdate(){
+  if(newWorker) newWorker.postMessage({action:'skipWaiting'});
+}
+
+// ── DATE ──────────────────────────────────────────────────────────
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const now=new Date();
+document.getElementById('dateChip').textContent=DAYS[now.getDay()]+' '+now.getDate()+' '+MONTHS[now.getMonth()];
+
+// ── INIT ──────────────────────────────────────────────────────────
+checkAutoReset();
+buildUI();
+scheduleMidnightCheck();
+</script>
+</body>
+</html>
